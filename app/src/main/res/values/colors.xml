@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From the site's favicon. -->
+    <color name="brand_cream">#FFF6E0</color>
+    <color name="brand_red">#E8553E</color>
+    <color name="brand_ink">#23263A</color>
+    <color name="brand_yellow">#F7C948</color>
+</resources>
