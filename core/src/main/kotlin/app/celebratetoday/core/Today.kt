@@ -18,7 +18,7 @@ data class Today(
 ) {
     val localDate: LocalDate? get() = runCatching { LocalDate.parse(date) }.getOrNull()
 
-    fun isFor(day: LocalDate): Boolean = localDate == day
+    fun isFor(day: LocalDate): Boolean = localDate?.isEqual(day) == true
 }
 
 @Serializable

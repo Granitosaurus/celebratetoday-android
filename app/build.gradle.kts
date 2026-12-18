@@ -32,6 +32,12 @@ android {
     buildFeatures {
         compose = true
     }
+
+    lint {
+        // Print the findings in the CI log too, not only in the HTML report.
+        textReport = true
+        textOutput = file("stdout")
+    }
 }
 
 kotlin {
