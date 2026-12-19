@@ -15,6 +15,7 @@ import androidx.work.workDataOf
 import app.celebratetoday.R
 import app.celebratetoday.core.CelebrateTodayApi
 import app.celebratetoday.core.TodayResult
+import app.celebratetoday.core.browseExpired
 import app.celebratetoday.core.UrlConnectionHttp
 import app.celebratetoday.core.untilNextDay
 import app.celebratetoday.widget.TodayWidget
@@ -62,22 +63,37 @@ suspend fun refreshToday(context: Context): TodayResult = withContext(Dispatcher
 /** Fetch the day the widget is paged to (if any) into the [Store]. */
 suspend fun refreshBrowsed(context: Context) = withContext(Dispatchers.IO) {
     val store = Store(context)
-    val date = store.state.first().browseDate ?: return@withContext
+    val state = store.state.first()
+    val date = state.browseDate ?: return@withContext
+    val zone = ZoneId.systemDefault()
+    // Back to today once it is today (midnight passed), or after an hour of nobody paging.
+    if (date.isEqual(LocalDate.now(zone)) || browseExpired(state.browsedAt, System.currentTimeMillis())) {
+        store.stopBrowsing()
+        return@withContext
+    }
     var token = store.token()
-    val zone = ZoneId.systemDefault().id
     val api = api(context)
-    var result = api.today(zone, token, date = date.toString())
+    var result = api.today(zone.id, token, date = date.toString())
     if (result == TodayResult.Unauthorized) {
         store.unlink(onlyIf = token)
         token = null
-        result = api.today(zone, null, date = date.toString())
+        result = api.today(zone.id, null, date = date.toString())
     }
     when (result) {
         is TodayResult.Fresh ->
             if (result.today.localDate == date) store.saveBrowse(result.body, date, token)
-            else store.saveError("The server ignored the date.")
-        is TodayResult.Failed -> store.saveError(result.message)
+            else store.saveBrowseError("The server ignored the date.", date, token)
+        is TodayResult.Failed -> store.saveBrowseError(result.message, date, token)
         else -> Unit
+    }
+}
+
+/** Fetches the paged-to day in the background: the tap that paged there can't wait for it. */
+class BrowseWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        refreshBrowsed(applicationContext)
+        TodayWidget().updateAll(applicationContext)
+        return Result.success()
     }
 }
 
@@ -100,6 +116,7 @@ object Updates {
     private const val PERIODIC = "today-periodic"
     private const val AT_MIDNIGHT = "today-midnight"
     private const val NOW = "today-now"
+    private const val BROWSE = "today-browse"
 
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -114,7 +131,13 @@ object Updates {
 
     fun stop(context: Context) {
         val work = WorkManager.getInstance(context)
-        listOf(PERIODIC, AT_MIDNIGHT, NOW).forEach(work::cancelUniqueWork)
+        listOf(PERIODIC, AT_MIDNIGHT, NOW, BROWSE).forEach(work::cancelUniqueWork)
+    }
+
+    /** Fetch the day the widget was just paged to; replaces an earlier fetch still queued. */
+    fun refreshBrowsedNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<BrowseWorker>().setConstraints(online).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(BROWSE, ExistingWorkPolicy.REPLACE, request)
     }
 
     fun refreshNow(context: Context) {

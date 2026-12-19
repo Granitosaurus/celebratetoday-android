@@ -19,10 +19,11 @@
           };
         };
 
-        # Keep in step with compileSdk in app/build.gradle.kts and AGP 8.11's default build-tools (35.0.0).
+        # Keep in step with compileSdk in app/build.gradle.kts and AGP 8.11's default build-tools.
+        buildTools = "35.0.0";
         sdk = pkgs.androidenv.composeAndroidPackages {
           platformVersions = [ "36" ];
-          buildToolsVersions = [ "35.0.0" ];
+          buildToolsVersions = [ buildTools ];
           includeEmulator = false;
           includeSystemImages = false;
         };
@@ -40,9 +41,11 @@
           JAVA_HOME = "${pkgs.jdk17}";
           ANDROID_HOME = sdkRoot;
           ANDROID_SDK_ROOT = sdkRoot;
-          # AGP's aapt2 from Maven is a dynamically linked binary that does not run on NixOS;
-          # use the one from the Nix-built SDK instead.
-          GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdkRoot}/build-tools/35.0.0/aapt2";
+          shellHook = ''
+            # AGP's aapt2 from Maven is a dynamically linked binary that does not run on NixOS;
+            # use the one from the Nix-built SDK instead. Added to any GRADLE_OPTS already set.
+            export GRADLE_OPTS="$GRADLE_OPTS -Dorg.gradle.project.android.aapt2FromMavenOverride=${sdkRoot}/build-tools/${buildTools}/aapt2"
+          '';
         };
       }
     );

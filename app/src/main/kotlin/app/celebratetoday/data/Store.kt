@@ -5,14 +5,15 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import java.time.LocalDate
 import androidx.datastore.preferences.preferencesDataStore
 import app.celebratetoday.core.LinkStart
+import app.celebratetoday.core.pageTarget
 import app.celebratetoday.core.Today
 import app.celebratetoday.core.TodayJson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 private val Context.dataStore by preferencesDataStore(name = "today")
 
@@ -28,6 +29,9 @@ data class WidgetState(
     val browseDate: LocalDate? = null,
     /** That day's events, once fetched. */
     val browse: Today? = null,
+    /** When it was paged there (epoch millis), to send the widget back to today after a while. */
+    val browsedAt: Long? = null,
+    val browseError: String? = null,
 )
 
 /** A link code waiting for someone to confirm it in the browser. */
@@ -46,6 +50,8 @@ class Store(context: Context) {
             account = p[ACCOUNT],
             browseDate = p[BROWSE_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             browse = TodayJson.parseOrNull(p[BROWSE_BODY]),
+            browsedAt = p[BROWSE_AT],
+            browseError = p[BROWSE_ERROR],
         )
     }
 
@@ -75,18 +81,46 @@ class Store(context: Context) {
         p.remove(ERROR)
     }
 
-    /** Page the widget to [date], or back to today with null. Drops the old day's events. */
-    suspend fun setBrowse(date: LocalDate?) = ds.edit { p ->
-        if (date != null) p[BROWSE_DATE] = date.toString() else p.remove(BROWSE_DATE)
+    /**
+     * Page the widget [step] days (0: back to today), in one edit so quick taps add up.
+     * Returns the day now shown, or null for today.
+     */
+    suspend fun pageBy(step: Int, today: LocalDate, now: Long): LocalDate? {
+        var target: LocalDate? = null
+        ds.edit { p ->
+            val shown = p[BROWSE_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            target = pageTarget(shown, today, step)
+            putBrowse(p, target, now)
+        }
+        return target
+    }
+
+    /** Back to today. */
+    suspend fun stopBrowsing() = ds.edit { putBrowse(it, null, 0L) }
+
+    private fun putBrowse(p: MutablePreferences, date: LocalDate?, now: Long) {
+        if (date != null) {
+            p[BROWSE_DATE] = date.toString()
+            p[BROWSE_AT] = now
+        } else {
+            p.remove(BROWSE_DATE)
+            p.remove(BROWSE_AT)
+        }
         p.remove(BROWSE_BODY)
-        p.remove(ERROR)
+        p.remove(BROWSE_ERROR)
     }
 
     /** Keep the paged-to day's events, unless the widget has been paged elsewhere since. */
     suspend fun saveBrowse(body: String, date: LocalDate, usedToken: String?) = ds.edit { p ->
         if (p[TOKEN] != usedToken || p[BROWSE_DATE] != date.toString()) return@edit
         p[BROWSE_BODY] = body
-        p.remove(ERROR)
+        p.remove(BROWSE_ERROR)
+    }
+
+    /** A failed fetch of the paged-to day; dropped like [saveBrowse] if it is out of date. */
+    suspend fun saveBrowseError(message: String, date: LocalDate, usedToken: String?) = ds.edit { p ->
+        if (p[TOKEN] != usedToken || p[BROWSE_DATE] != date.toString()) return@edit
+        p[BROWSE_ERROR] = message
     }
 
     suspend fun saveError(message: String) = ds.edit { it[ERROR] = message }
@@ -119,6 +153,7 @@ class Store(context: Context) {
         // A different set of calendars: fetch afresh rather than show the old one as current.
         p.remove(BODY)
         p.remove(BROWSE_BODY)
+        p.remove(BROWSE_ERROR)
         p.remove(ETAG)
         p.remove(FETCHED_AT)
         p.remove(ERROR)
@@ -137,6 +172,8 @@ class Store(context: Context) {
         val FETCHED_AT = longPreferencesKey("fetched_at")
         val BROWSE_DATE = stringPreferencesKey("browse_date")
         val BROWSE_BODY = stringPreferencesKey("browse_body")
+        val BROWSE_AT = longPreferencesKey("browse_at")
+        val BROWSE_ERROR = stringPreferencesKey("browse_error")
         val ERROR = stringPreferencesKey("error")
         val TOKEN = stringPreferencesKey("token")
         val ACCOUNT = stringPreferencesKey("account")
