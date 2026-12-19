@@ -1,0 +1,37 @@
+# Draft of the F-Droid build recipe (fdroiddata: metadata/app.celebratetoday.yml). It is kept
+# here so it versions with the app; submit it to https://gitlab.com/fdroid/fdroiddata as a
+# merge request and run `fdroid lint` / `fdroid build` on it first.
+#
+# Reproducible build: F-Droid builds the unsigned APK from the tag, checks it against the APK
+# signed with our key (Binaries), and publishes ours, so GitHub and F-Droid installs share one
+# signature. AllowedAPKSigningKeys is the SHA-256 of the release certificate (not committed
+# until the key exists).
+
+Categories:
+  - Time
+License: AGPL-3.0-only
+AuthorName: Granitosaurus
+WebSite: https://celebratetoday.app
+SourceCode: https://github.com/Granitosaurus/celebratetoday-android
+IssueTracker: https://github.com/Granitosaurus/celebratetoday-android/issues
+
+AutoName: Celebrate Today
+
+RepoType: git
+Repo: https://github.com/Granitosaurus/celebratetoday-android.git
+Binaries: https://github.com/Granitosaurus/celebratetoday-android/releases/download/v%v/celebratetoday-%v.apk
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: REPLACE_WITH_RELEASE_CERT_SHA256
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

@@ -1,0 +1,1 @@
+First release: celebratetoday.app as an app, and a widget with today's days, day paging, and your subscribed calendars.
