@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Celebrate Today</string>
+    <string name="launch_url">https://celebratetoday.app/today</string>
+    <string name="base_url">https://celebratetoday.app</string>
+    <!-- Digital Asset Links: the site this app may open full screen (the site lists the app
+         back in /.well-known/assetlinks.json). -->
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {\"namespace\": \"web\", \"site\": \"https://celebratetoday.app\"}
+        }]
+    </string>
+
+    <string name="widget_name">Today</string>
+    <string name="widget_description">The days celebrated today, from the Official calendar or the calendars you subscribed to.</string>
+    <string name="widget_loading">Loading today…</string>
+    <string name="widget_error">Can\'t reach celebratetoday.app. Tap to try again.</string>
+    <string name="widget_empty">Nothing in your calendars today.</string>
+    <string name="widget_updating">Updating…</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_settings">Widget settings</string>
+
+    <string name="settings_title">Widget settings</string>
+    <string name="settings_calendars">Calendars</string>
+    <string name="settings_official">The widget shows today in the Official calendar. Link this phone to your account to show the calendars you subscribed to on My today instead.</string>
+    <string name="settings_link">Link this phone</string>
+    <string name="settings_linking">Confirm code %1$s in the browser, logged in to your account. This screen updates once you have.</string>
+    <string name="settings_reopen">Open the browser again</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_linked_as">Linked to %1$s. The widget shows the calendars you subscribed to.</string>
+    <string name="settings_linked">Linked to your account. The widget shows the calendars you subscribed to.</string>
+    <string name="settings_manage">Choose calendars on My today</string>
+    <string name="settings_unlink">Unlink this phone</string>
+    <string name="settings_unlink_note">This phone stops using your account. To revoke its key too, remove it on your linked devices page.</string>
+    <string name="settings_expired">The code expired before it was confirmed. Try again.</string>
+    <string name="settings_link_failed">Couldn\'t start linking: %1$s</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updated_at">Last updated %1$s.</string>
+    <string name="settings_never_updated">Not updated yet.</string>
+    <string name="settings_last_error">Last try failed: %1$s</string>
+    <string name="settings_refresh">Refresh now</string>
+    <string name="settings_open_app">Open Celebrate Today</string>
+    <string name="settings_schedule">The widget updates about every 30 minutes and just after midnight.</string>
+</resources>

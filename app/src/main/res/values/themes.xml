@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher hands straight over to the browser, so it draws nothing itself. -->
+    <style name="Theme.CelebrateToday" parent="android:Theme.Translucent.NoTitleBar" />
+    <style name="Theme.CelebrateToday.Settings" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brand_cream</item>
+    </style>
+</resources>

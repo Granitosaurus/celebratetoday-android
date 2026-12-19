@@ -1,0 +1,62 @@
+# Celebrate Today for Android
+
+A small Android app for [celebratetoday.app](https://celebratetoday.app): the site itself in a
+[Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity), plus a
+home screen widget with the days celebrated today.
+
+## The widget
+
+- Shows today's events from the **Official** calendar (`/today.json`), in the phone's time zone.
+- **Link this phone** (widget settings) to show the calendars you subscribed to on
+  [My today](https://celebratetoday.app/mytoday) instead (`/mytoday.json`). Linking uses the
+  same code flow as the Pebble app: the app gets a code and a token, you confirm the code on
+  the site while logged in, and the token then reads your subscriptions. Remove the phone on
+  the site's linked devices page to revoke it; a revoked token falls back to Official.
+- Updates about every 30 minutes (WorkManager, when online) and a minute after midnight. The
+  refresh button updates it now. Tapping a day opens its page in the app.
+
+Built with Kotlin, Jetpack Glance for the widget, WorkManager and DataStore. The HTTP client
+and JSON models are in `core/`, a plain Kotlin module with its own tests.
+
+## Building
+
+Needs JDK 17+ and the Android SDK (platform 36).
+
+```sh
+./gradlew :core:test :app:assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+CI builds the debug APK on every pull request and attaches it to the run.
+
+### Running it in the emulator
+
+Create a Pixel device with a Google Play image in Android Studio's Device Manager (or
+`avdmanager`), start it, install the APK as above, then long-press the home screen, pick
+**Widgets**, and drag **Celebrate Today → Today** onto it.
+
+## Release and full-screen mode
+
+Until the site vouches for the app, Chrome shows the URL bar on top. To go full screen:
+
+1. Make an upload key and sign a release build (`./gradlew :app:assembleRelease` or a bundle
+   for Play). With Play App Signing, use the **app signing** key's SHA-256 from the Play
+   Console, not the upload key's.
+2. Serve `https://celebratetoday.app/.well-known/assetlinks.json` with:
+
+   ```json
+   [{
+     "relation": ["delegate_permission/common.handle_all_urls"],
+     "target": {
+       "namespace": "android_app",
+       "package_name": "app.celebratetoday",
+       "sha256_cert_fingerprints": ["AA:BB:..."]
+     }
+   }]
+   ```
+
+Keystores and `keystore.properties` are in `.gitignore`; keep them out of the repo.
+
+## License
+
+[GNU AGPL-3.0](LICENSE.md), like the site.
