@@ -1,0 +1,1 @@
+Reproducible builds: the release APK now builds byte-identically on CI and locally, so F-Droid can verify it. No app changes.
