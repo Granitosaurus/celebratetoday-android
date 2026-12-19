@@ -18,6 +18,8 @@ android {
 
     buildTypes {
         release {
+            // No git commit hash in the APK: it would differ from a build without a checkout.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -48,6 +50,13 @@ android {
         textReport = true
         textOutput = file("stdout")
     }
+}
+
+// The baseline profile files AGP generates differ between JDKs, so the release APK would not
+// come out the same on every machine (F-Droid rebuilds it and compares). Not worth it for
+// an app this small.
+tasks.configureEach {
+    if (name.contains("ArtProfile")) enabled = false
 }
 
 kotlin {

@@ -30,11 +30,16 @@ jobs:
       - name: Test, build the debug APK, lint
         run: ./gradlew --no-daemon :core:test :app:assembleDebug :app:lintDebug
 
+      # The release APK has to be reproducible (F-Droid rebuilds it): keep its bytes in view.
+      - name: Build the unsigned release APK
+        run: ./gradlew --no-daemon :app:assembleRelease && sha256sum app/build/outputs/apk/release/app-release-unsigned.apk
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: celebratetoday-debug
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*-unsigned.apk
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
