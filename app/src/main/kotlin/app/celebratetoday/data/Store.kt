@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.time.LocalDate
 import androidx.datastore.preferences.preferencesDataStore
 import app.celebratetoday.core.LinkStart
 import app.celebratetoday.core.Today
@@ -23,6 +24,10 @@ data class WidgetState(
     val error: String? = null,
     val linked: Boolean = false,
     val account: String? = null,
+    /** A day other than today the widget was paged to (null: showing today). */
+    val browseDate: LocalDate? = null,
+    /** That day's events, once fetched. */
+    val browse: Today? = null,
 )
 
 /** A link code waiting for someone to confirm it in the browser. */
@@ -39,6 +44,8 @@ class Store(context: Context) {
             error = p[ERROR],
             linked = p[TOKEN] != null,
             account = p[ACCOUNT],
+            browseDate = p[BROWSE_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            browse = TodayJson.parseOrNull(p[BROWSE_BODY]),
         )
     }
 
@@ -65,6 +72,20 @@ class Store(context: Context) {
     suspend fun markFresh(usedToken: String?, now: Long) = ds.edit { p ->
         if (p[TOKEN] != usedToken) return@edit
         p[FETCHED_AT] = now
+        p.remove(ERROR)
+    }
+
+    /** Page the widget to [date], or back to today with null. Drops the old day's events. */
+    suspend fun setBrowse(date: LocalDate?) = ds.edit { p ->
+        if (date != null) p[BROWSE_DATE] = date.toString() else p.remove(BROWSE_DATE)
+        p.remove(BROWSE_BODY)
+        p.remove(ERROR)
+    }
+
+    /** Keep the paged-to day's events, unless the widget has been paged elsewhere since. */
+    suspend fun saveBrowse(body: String, date: LocalDate, usedToken: String?) = ds.edit { p ->
+        if (p[TOKEN] != usedToken || p[BROWSE_DATE] != date.toString()) return@edit
+        p[BROWSE_BODY] = body
         p.remove(ERROR)
     }
 
@@ -97,6 +118,7 @@ class Store(context: Context) {
     private fun forgetDay(p: MutablePreferences) {
         // A different set of calendars: fetch afresh rather than show the old one as current.
         p.remove(BODY)
+        p.remove(BROWSE_BODY)
         p.remove(ETAG)
         p.remove(FETCHED_AT)
         p.remove(ERROR)
@@ -113,6 +135,8 @@ class Store(context: Context) {
         val BODY = stringPreferencesKey("body")
         val ETAG = stringPreferencesKey("etag")
         val FETCHED_AT = longPreferencesKey("fetched_at")
+        val BROWSE_DATE = stringPreferencesKey("browse_date")
+        val BROWSE_BODY = stringPreferencesKey("browse_body")
         val ERROR = stringPreferencesKey("error")
         val TOKEN = stringPreferencesKey("token")
         val ACCOUNT = stringPreferencesKey("account")

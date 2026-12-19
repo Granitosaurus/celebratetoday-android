@@ -200,7 +200,14 @@ private fun Settings() {
         HorizontalDivider()
 
         Button(
-            onClick = { context.startActivity(Intent(context, LauncherActivity::class.java)) },
+            onClick = {
+                // A VIEW intent, not a bare launch: LauncherActivity finishes at once when it
+                // isn't its task's root, which it never is when started from here.
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.launch_url)))
+                        .setClass(context, LauncherActivity::class.java),
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.settings_open_app)) }
     }

@@ -16,6 +16,16 @@ data class Today(
     /** Asked-for calendars that are gone or private. */
     val missing: List<Long> = emptyList(),
 ) {
+    /**
+     * Where [event] comes from, for a label: the names of the calendars it is in, or null when
+     * there is nothing to tell apart (at most one calendar is shown).
+     */
+    fun sourceOf(event: TodayEvent): String? {
+        if (calendars.size < 2) return null
+        val names = event.calendars.mapNotNull { id -> calendars.firstOrNull { it.id == id }?.name }
+        return names.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    }
+
     val localDate: LocalDate? get() = runCatching { LocalDate.parse(date) }.getOrNull()
 
     fun isFor(day: LocalDate): Boolean = localDate?.isEqual(day) == true
