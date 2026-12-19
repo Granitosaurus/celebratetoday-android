@@ -36,27 +36,44 @@ Create a Pixel device with a Google Play image in Android Studio's Device Manage
 `avdmanager`), start it, install the APK as above, then long-press the home screen, pick
 **Widgets**, and drag **Celebrate Today → Today** onto it.
 
-## Release and full-screen mode
+## Releasing
 
-Until the site vouches for the app, Chrome shows the URL bar on top. To go full screen:
+Releases go to GitHub Releases and F-Droid, signed with one key, so the two kinds of install
+update each other.
 
-1. Make an upload key and sign a release build (`./gradlew :app:assembleRelease` or a bundle
-   for Play). With Play App Signing, use the **app signing** key's SHA-256 from the Play
-   Console, not the upload key's.
-2. Serve `https://celebratetoday.app/.well-known/assetlinks.json` with:
+1. Bump `versionName` and `versionCode` in `app/build.gradle.kts`, add
+   `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, merge that.
+2. Tag the merge commit `vX.Y.Z` (the same as `versionName`) and push the tag. The `release`
+   workflow builds the **unsigned** release APK, signs it with the release key (secrets of the
+   `release` environment: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
+   `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) and attaches `celebratetoday-X.Y.Z.apk`, the
+   unsigned APK and `SHA256SUMS` to the release.
+3. F-Droid notices the tag (`UpdateCheckMode: Tags`), builds the unsigned APK itself and, when
+   it matches the signed one on GitHub (`Binaries`), publishes ours. `fdroid/app.celebratetoday.yml`
+   is that recipe.
 
-   ```json
-   [{
-     "relation": ["delegate_permission/common.handle_all_urls"],
-     "target": {
-       "namespace": "android_app",
-       "package_name": "app.celebratetoday",
-       "sha256_cert_fingerprints": ["AA:BB:..."]
-     }
-   }]
-   ```
+The unsigned build is reproducible: the same commit gives the same bytes in any checkout
+(`./gradlew :app:assembleRelease`, then compare `app-release-unsigned.apk`). Keep it that way:
+nothing in the build may depend on the date, the path or the machine, and the signing key never
+goes through Gradle. The keystore and its passwords stay out of the repo (`.gitignore` covers
+`*.jks`, `*.keystore` and `keystore.properties`) and out of CI logs; keep a backup, since an
+update must be signed with the same key.
 
-Keystores and `keystore.properties` are in `.gitignore`; keep them out of the repo.
+### Full-screen mode
+
+Until the site vouches for the app, Chrome shows the URL bar on top. celebratetoday.app serves
+`/.well-known/assetlinks.json` with the SHA-256 fingerprint of the release certificate:
+
+```json
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.celebratetoday",
+    "sha256_cert_fingerprints": ["AA:BB:..."]
+  }
+}]
+```
 
 ## License
 

@@ -1,0 +1,12 @@
+Celebrate Today shows the days celebrated today, from World Chess Day to National Ravioli Day, in a home screen widget and in the celebratetoday.app site.
+
+<b>The widget</b>
+• Today's days with their emoji and a short description, in your time zone.
+• Page to the previous or next day.
+• Link your phone to your celebratetoday.app account to see the calendars you subscribed to, each day labelled with the calendar it comes from. Without linking it shows the Official calendar.
+• Updates in the background about every 30 minutes and just after midnight.
+
+<b>The app</b>
+Opens celebratetoday.app in a Trusted Web Activity, so the site feels like part of your phone. It needs a Trusted Web Activity capable browser such as Chrome; without one it falls back to a browser tab.
+
+Free software under the AGPL-3.0, like the site. No tracking, no ads, no account needed.

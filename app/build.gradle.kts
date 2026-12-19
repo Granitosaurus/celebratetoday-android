@@ -33,6 +33,16 @@ android {
         compose = true
     }
 
+    // No Google-signed dependency blob or VCS info in the APK: F-Droid rejects the first, and
+    // neither belongs in a build that has to come out byte for byte the same every time.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    androidResources {
+        generateLocaleConfig = false
+    }
+
     lint {
         // Print the findings in the CI log too, not only in the HTML report.
         textReport = true
