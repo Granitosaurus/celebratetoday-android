@@ -50,6 +50,13 @@ android {
     }
 }
 
+// The baseline profile files AGP generates differ between JDKs, so the release APK would not
+// come out the same on every machine (F-Droid rebuilds it and compares). Not worth it for
+// an app this small.
+tasks.configureEach {
+    if (name.contains("ArtProfile")) enabled = false
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
