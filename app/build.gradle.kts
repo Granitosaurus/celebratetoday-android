@@ -18,6 +18,8 @@ android {
 
     buildTypes {
         release {
+            // No git commit hash in the APK: it would differ from a build without a checkout.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
