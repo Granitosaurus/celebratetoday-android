@@ -18,6 +18,10 @@
     <string name="widget_error">Can\'t reach celebratetoday.app. Tap to try again.</string>
     <string name="widget_empty">Nothing in your calendars today.</string>
     <string name="widget_updating">Updating…</string>
+    <string name="widget_loading_day">Loading…</string>
+    <string name="widget_empty_day">Nothing in your calendars this day.</string>
+    <string name="widget_previous_day">Previous day</string>
+    <string name="widget_next_day">Next day</string>
     <string name="widget_refresh">Refresh</string>
     <string name="widget_settings">Widget settings</string>
 

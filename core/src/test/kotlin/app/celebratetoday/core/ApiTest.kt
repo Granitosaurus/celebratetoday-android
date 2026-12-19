@@ -55,6 +55,13 @@ class ApiTest {
     }
 
     @Test
+    fun asksForAnotherDayWithDate() {
+        val http = FakeHttp { _, _, _, _ -> ok(TODAY) }
+        CelebrateTodayApi(http).today("UTC", token = null, date = "2026-12-19")
+        assertEquals("GET https://celebratetoday.app/today.json?tz=UTC&date=2026-12-19", http.calls.single())
+    }
+
+    @Test
     fun linkedUsesMyTodayWithBearerAndEtag() {
         val http = FakeHttp { _, _, _, _ -> HttpResponse(304, "", emptyMap()) }
         val res = CelebrateTodayApi(http, "https://example.test").today("UTC", "tok", etag = "\"e\"")
@@ -85,7 +92,7 @@ class ApiTest {
     fun linkFlow() {
         val http = FakeHttp { method, url, _, form ->
             when {
-                method == "POST" && url.endsWith("/api/pebble/link") -> ok(
+                method == "POST" && url.endsWith("/api/pebble/link?device=android") -> ok(
                     """{"code":"ABCD2345","token":"t0k","expires_in":900,
                         "url":"https://celebratetoday.app/pebble/link?code=ABCD2345"}"""
                 )
@@ -107,5 +114,23 @@ class ApiTest {
     fun unknownLinkStatus() {
         val http = FakeHttp { _, _, _, _ -> ok("""{"status":"something new"}""") }
         assertEquals(LinkStatus.UNKNOWN, CelebrateTodayApi(http).linkStatus("X"))
+    }
+}
+
+class SourceTest {
+    private fun day(vararg cals: Long, events: List<List<Long>>) = Today(
+        date = "2026-12-20", label = "December 20", url = "u",
+        calendars = cals.map { TodayCalendar(it, "Cal$it") },
+        events = events.mapIndexed { i, c -> TodayEvent(i.toLong(), "E$i", url = "u", calendars = c) },
+    )
+
+    @Test
+    fun namesTheCalendarsOnlyWhenThereAreSeveral() {
+        val several = day(1, 2, events = listOf(listOf(2L), listOf(1L, 2L), listOf(9L)))
+        assertEquals("Cal2", several.sourceOf(several.events[0]))
+        assertEquals("Cal1, Cal2", several.sourceOf(several.events[1]))
+        assertNull(several.sourceOf(several.events[2]))
+        val one = day(1, events = listOf(listOf(1L)))
+        assertNull(one.sourceOf(one.events[0]))
     }
 }

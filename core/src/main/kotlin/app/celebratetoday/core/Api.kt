@@ -48,15 +48,16 @@ class CelebrateTodayApi(
     /**
      * Today in [timeZone] (an IANA id such as `Asia/Bangkok`). With a [token] this is
      * `/mytoday.json` (the account's subscriptions); without, `/today.json` (Official).
+     * [date] (`YYYY-MM-DD`) asks for another day than today.
      */
-    fun today(timeZone: String, token: String?, etag: String? = null): TodayResult {
+    fun today(timeZone: String, token: String?, etag: String? = null, date: String? = null): TodayResult {
         val path = if (token != null) "/mytoday.json" else "/today.json"
         val headers = buildMap {
             if (token != null) put("Authorization", "Bearer $token")
             if (etag != null) put("If-None-Match", etag)
         }
         val res = try {
-            http.request("GET", "$baseUrl$path?tz=${enc(timeZone)}", headers, null)
+            http.request("GET", "$baseUrl$path?tz=${enc(timeZone)}${date?.let { "&date=${enc(it)}" }.orEmpty()}", headers, null)
         } catch (e: IOException) {
             return TodayResult.Failed(e.message ?: e.javaClass.simpleName)
         }
@@ -74,7 +75,7 @@ class CelebrateTodayApi(
 
     @Throws(IOException::class)
     fun startLink(): LinkStart {
-        val res = http.request("POST", "$baseUrl/api/pebble/link", emptyMap(), "")
+        val res = http.request("POST", "$baseUrl/api/pebble/link?device=android", emptyMap(), "")
         if (res.status !in 200..299) throw IOException(errorMessage(res))
         return TodayJson.json.decodeFromString(LinkStart.serializer(), res.body)
     }

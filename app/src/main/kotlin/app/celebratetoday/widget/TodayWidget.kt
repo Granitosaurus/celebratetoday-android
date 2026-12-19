@@ -19,6 +19,7 @@ import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -42,11 +43,13 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import app.celebratetoday.R
 import app.celebratetoday.core.TodayEvent
 import app.celebratetoday.data.Store
 import app.celebratetoday.data.Updates
+import app.celebratetoday.data.refreshBrowsed
 import app.celebratetoday.data.WidgetState
 import app.celebratetoday.settings.SettingsActivity
 import com.google.androidbrowserhelper.trusted.LauncherActivity
@@ -94,6 +97,27 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Page the widget a day back or forward (or, with 0, back to today). */
+class PageAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val store = Store(context)
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val step = parameters[STEP] ?: 0
+        val shown = store.state.first().browseDate ?: today
+        val target = if (step == 0) today else shown.plusDays(step.toLong())
+        store.setBrowse(target.takeUnless { it.isEqual(today) })
+        TodayWidget().update(context, glanceId)
+        if (!target.isEqual(today)) {
+            refreshBrowsed(context)
+            TodayWidget().update(context, glanceId)
+        }
+    }
+
+    companion object {
+        val STEP = ActionParameters.Key<Int>("step")
+    }
+}
+
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Updates.refreshNow(context)
@@ -117,8 +141,15 @@ private fun Body(state: WidgetState) {
     val context = LocalContext.current
     val compact = LocalSize.current.height < 120.dp
     val day = LocalDate.now(ZoneId.systemDefault())
-    val today = state.today?.takeIf { it.isFor(day) }
-    val label = today?.label ?: day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
+    val browseDate = state.browseDate?.takeUnless { it.isEqual(day) }
+    val today = if (browseDate != null) {
+        state.browse?.takeIf { it.isFor(browseDate) }
+    } else {
+        state.today?.takeIf { it.isFor(day) }
+    }
+    val label = today?.label
+        ?: (browseDate ?: day).format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
+    fun page(step: Int) = actionRunCallback<PageAction>(actionParametersOf(PageAction.STEP to step))
     val refresh = actionRunCallback<RefreshAction>()
 
     Column(
@@ -130,6 +161,7 @@ private fun Body(state: WidgetState) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(R.drawable.ic_chevron_left, context.getString(R.string.widget_previous_day), page(-1))
             Text(
                 text = label,
                 maxLines = 1,
@@ -138,20 +170,28 @@ private fun Body(state: WidgetState) {
                     fontSize = 16.sp,
                     color = GlanceTheme.colors.onSurface,
                 ),
-                modifier = GlanceModifier.defaultWeight().clickable(openInApp(context, today?.url)),
+                modifier = GlanceModifier.defaultWeight()
+                    // Paged away from today, the date takes you back; otherwise it opens the day.
+                    .clickable(if (browseDate != null) page(0) else openInApp(context, today?.url)),
             )
+            Icon(R.drawable.ic_chevron_right, context.getString(R.string.widget_next_day), page(1))
             if (!compact) {
                 Icon(R.drawable.ic_tune, context.getString(R.string.widget_settings), actionStartActivity<SettingsActivity>())
             }
             Icon(R.drawable.ic_refresh, context.getString(R.string.widget_refresh), refresh)
         }
         when {
+            today == null && browseDate != null && state.error != null -> Message(context.getString(R.string.widget_error), refresh)
+            today == null && browseDate != null -> Message(context.getString(R.string.widget_loading_day), refresh)
             today == null && state.today != null -> Message(context.getString(R.string.widget_updating), refresh)
             today == null && state.error != null -> Message(context.getString(R.string.widget_error), refresh)
             today == null -> Message(context.getString(R.string.widget_loading), refresh)
-            today.events.isEmpty() -> Message(context.getString(R.string.widget_empty), openInApp(context, today.url))
+            today.events.isEmpty() -> Message(
+                context.getString(if (browseDate != null) R.string.widget_empty_day else R.string.widget_empty),
+                openInApp(context, today.url),
+            )
             else -> LazyColumn {
-                items(today.events, itemId = { it.id }) { event -> EventRow(event, compact) }
+                items(today.events, itemId = { it.id }) { event -> EventRow(event, today.sourceOf(event), compact) }
             }
         }
     }
@@ -177,7 +217,7 @@ private fun Message(text: String, onClick: Action) {
 }
 
 @Composable
-private fun EventRow(event: TodayEvent, compact: Boolean) {
+private fun EventRow(event: TodayEvent, source: String?, compact: Boolean) {
     val context = LocalContext.current
     Row(
         modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp).clickable(openInApp(context, event.url)),
@@ -189,20 +229,35 @@ private fun EventRow(event: TodayEvent, compact: Boolean) {
             modifier = GlanceModifier.width(30.dp),
         )
         Column(modifier = GlanceModifier.defaultWeight()) {
-            Text(
-                text = event.name,
-                maxLines = if (compact) 1 else 2,
-                style = TextStyle(
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = GlanceTheme.colors.onSurface,
-                ),
-            )
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text(
+                    text = event.name,
+                    maxLines = if (compact) 1 else 2,
+                    style = TextStyle(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = GlanceTheme.colors.onSurface,
+                    ),
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                // Which calendar it comes from, muted, at the end of the title line.
+                if (source != null) {
+                    Text(
+                        text = source,
+                        maxLines = 1,
+                        style = TextStyle(
+                            fontSize = 11.sp,
+                            color = GlanceTheme.colors.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                        ),
+                        modifier = GlanceModifier.width(100.dp).padding(start = 6.dp, top = 2.dp),
+                    )
+                }
+            }
             val description = event.description
             if (!compact && !description.isNullOrBlank()) {
                 Text(
                     text = description,
-                    maxLines = 1,
                     style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant),
                 )
             }

@@ -59,9 +59,32 @@ suspend fun refreshToday(context: Context): TodayResult = withContext(Dispatcher
     result
 }
 
+/** Fetch the day the widget is paged to (if any) into the [Store]. */
+suspend fun refreshBrowsed(context: Context) = withContext(Dispatchers.IO) {
+    val store = Store(context)
+    val date = store.state.first().browseDate ?: return@withContext
+    var token = store.token()
+    val zone = ZoneId.systemDefault().id
+    val api = api(context)
+    var result = api.today(zone, token, date = date.toString())
+    if (result == TodayResult.Unauthorized) {
+        store.unlink(onlyIf = token)
+        token = null
+        result = api.today(zone, null, date = date.toString())
+    }
+    when (result) {
+        is TodayResult.Fresh ->
+            if (result.today.localDate == date) store.saveBrowse(result.body, date, token)
+            else store.saveError("The server ignored the date.")
+        is TodayResult.Failed -> store.saveError(result.message)
+        else -> Unit
+    }
+}
+
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val result = refreshToday(applicationContext)
+        refreshBrowsed(applicationContext)
         TodayWidget().updateAll(applicationContext)
         Updates.scheduleMidnight(applicationContext, fromMidnightRun = inputData.getBoolean(MIDNIGHT, false))
         return if (result is TodayResult.Failed && runAttemptCount < 3) Result.retry() else Result.success()
