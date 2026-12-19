@@ -20,7 +20,8 @@ and JSON models are in `core/`, a plain Kotlin module with its own tests.
 
 ## Building
 
-Needs JDK 17+ and the Android SDK (platform 36).
+Needs JDK 17+ and the Android SDK (platform 36). With Nix, `nix develop` (or direnv, `.envrc` is
+included) gives you JDK 17, the SDK, adb and scrcpy, with Gradle pointed at the SDK's aapt2.
 
 ```sh
 ./gradlew :core:test :app:assembleDebug
