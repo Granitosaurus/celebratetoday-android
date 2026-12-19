@@ -4,8 +4,7 @@
 #
 # Reproducible build: F-Droid builds the unsigned APK from the tag, checks it against the APK
 # signed with our key (Binaries), and publishes ours, so GitHub and F-Droid installs share one
-# signature. AllowedAPKSigningKeys is the SHA-256 of the release certificate (not committed
-# until the key exists).
+# signature. AllowedAPKSigningKeys is the SHA-256 of the release certificate.
 
 Categories:
   - Time
@@ -29,7 +28,7 @@ Builds:
     gradle:
       - yes
 
-AllowedAPKSigningKeys: REPLACE_WITH_RELEASE_CERT_SHA256
+AllowedAPKSigningKeys: 63e5a6cc70206fd13bf3aecddbbd6c508d65ba8dc8900804523c46ad382dddf2
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
