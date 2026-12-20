@@ -34,6 +34,17 @@ jobs:
       - name: Build the unsigned release APK
         run: ./gradlew --no-daemon :app:assembleRelease && sha256sum app/build/outputs/apk/release/app-release-unsigned.apk
 
+      # Signing must leave the APK as unsigned + signing block, or F-Droid cannot verify it.
+      # A throwaway key is enough to check that.
+      - name: Signing check (throwaway key)
+        env:
+          KS_PASS: throwaway
+          KEY_PASS: throwaway
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/t.jks" -storepass throwaway -keypass throwaway \
+            -alias t -keyalg RSA -keysize 2048 -validity 2 -dname CN=ci
+          scripts/sign-apk.sh "$RUNNER_TEMP/t.jks" t app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/signed.apk"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
