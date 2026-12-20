@@ -21,6 +21,7 @@ apksigner=$(ls "${ANDROID_HOME:?}"/build-tools/*/apksigner | sort -V | tail -1)
   --out "$signed" "$unsigned"
 "$apksigner" verify --print-certs "$signed"
 
+export PATH="$(dirname "$apksigner"):$PATH" # apksigcopier calls apksigner
 pip install --quiet --user apksigcopier==1.1.1
 "$(python3 -c 'import site; print(site.USER_BASE)')/bin/apksigcopier" compare "$signed" --unsigned "$unsigned"
 echo "F-Droid signature check: ok"
