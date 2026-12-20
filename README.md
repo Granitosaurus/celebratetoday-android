@@ -12,6 +12,11 @@ home screen widget with the days celebrated today.
   same code flow as the Pebble app: the app gets a code and a token, you confirm the code on
   the site while logged in, and the token then reads your subscriptions. Remove the phone on
   the site's linked devices page to revoke it; a revoked token falls back to Official.
+- Shows the days in your language when celebratetoday.app has them translated, falling back
+  to English: the phone's language, or the one picked for this app under Settings > Apps >
+  Celebrate Today > Language (Android 13+). A linked phone uses the language saved on your
+  account first, like the website. The app opened from the launcher is the website and
+  follows its language picker.
 - Updates about every 30 minutes (WorkManager, when online) and a minute after midnight. The
   refresh button updates it now. Tapping a day opens its page in the app.
 

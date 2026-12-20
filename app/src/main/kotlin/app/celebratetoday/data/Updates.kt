@@ -1,6 +1,10 @@
 package app.celebratetoday.data
 
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -19,6 +23,7 @@ import app.celebratetoday.core.browseExpired
 import app.celebratetoday.core.UrlConnectionHttp
 import app.celebratetoday.core.untilNextDay
 import app.celebratetoday.widget.TodayWidget
+import app.celebratetoday.widget.TodayWidgetReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -33,6 +38,14 @@ fun api(context: Context) = CelebrateTodayApi(
 )
 
 /**
+ * The language to read today in: the one picked for this app in Android 13+ settings (App
+ * languages), else the phone's. Both show up in the app's configuration, as a BCP 47 tag
+ * such as `lt-LT`; the site maps it to a language it translates into, or English.
+ */
+fun appLanguage(context: Context): String? =
+    context.resources.configuration.locales.get(0)?.toLanguageTag()?.takeIf { it != "und" }
+
+/**
  * Fetch today (in the phone's time zone) into the [Store]: the subscribed calendars when the
  * phone is linked, the Official calendar otherwise. A revoked token unlinks the phone and
  * falls back to Official.
@@ -44,11 +57,12 @@ suspend fun refreshToday(context: Context): TodayResult = withContext(Dispatcher
     val cached = store.state.first()
     var token = store.token()
     val etag = cached.etag.takeIf { cached.today?.isFor(LocalDate.now(zone)) == true }
-    var result = api.today(zone.id, token, etag)
+    val lang = appLanguage(context)
+    var result = api.today(zone.id, token, etag, lang = lang)
     if (result == TodayResult.Unauthorized) {
         store.unlink(onlyIf = token)
         token = null
-        result = api.today(zone.id, null)
+        result = api.today(zone.id, null, lang = lang)
     }
     val now = System.currentTimeMillis()
     when (result) {
@@ -73,11 +87,12 @@ suspend fun refreshBrowsed(context: Context) = withContext(Dispatchers.IO) {
     }
     var token = store.token()
     val api = api(context)
-    var result = api.today(zone.id, token, date = date.toString())
+    val lang = appLanguage(context)
+    var result = api.today(zone.id, token, date = date.toString(), lang = lang)
     if (result == TodayResult.Unauthorized) {
         store.unlink(onlyIf = token)
         token = null
-        result = api.today(zone.id, null, date = date.toString())
+        result = api.today(zone.id, null, date = date.toString(), lang = lang)
     }
     when (result) {
         is TodayResult.Fresh ->
@@ -108,6 +123,20 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
     companion object {
         const val MIDNIGHT = "midnight"
+    }
+}
+
+/**
+ * The phone's language changed (Settings > System > Languages), so the widget's days are in
+ * the old one: refresh now. A language picked for this app alone (Android 13+ App languages)
+ * sends no broadcast; the next scheduled refresh, within about 30 minutes, picks it up.
+ */
+class LocaleChangedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_LOCALE_CHANGED) return
+        val widgets = AppWidgetManager.getInstance(context)
+            .getAppWidgetIds(ComponentName(context, TodayWidgetReceiver::class.java))
+        if (widgets.isNotEmpty()) Updates.refreshNow(context)  // no widget, nothing to fetch
     }
 }
 
