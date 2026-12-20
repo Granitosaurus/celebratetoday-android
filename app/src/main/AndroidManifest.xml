@@ -20,6 +20,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.CelebrateToday"
+        tools:ignore="DataExtractionRules"
         tools:targetApi="36">
 
         <meta-data
@@ -31,7 +32,6 @@
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.CelebrateToday">
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"

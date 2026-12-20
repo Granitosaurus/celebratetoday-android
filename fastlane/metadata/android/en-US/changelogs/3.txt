@@ -1,0 +1,1 @@
+Release signing now matches what F-Droid rebuilds, so the same app can be installed from GitHub or F-Droid. Slightly smaller APK.

@@ -2,7 +2,7 @@ package app.celebratetoday.widget
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -125,9 +125,9 @@ class RefreshAction : ActionCallback {
  */
 fun openInApp(context: Context, url: String?): Action {
     val home = context.getString(R.string.launch_url)
-    val host = Uri.parse(home).host
-    val target = url?.let(Uri::parse)?.takeIf { it.scheme == "https" && it.host == host }
-        ?: Uri.parse(home)
+    val host = home.toUri().host
+    val target = url?.toUri()?.takeIf { it.scheme == "https" && it.host == host }
+        ?: home.toUri()
     return actionStartActivity(Intent(Intent.ACTION_VIEW, target).setClass(context, LauncherActivity::class.java))
 }
 
