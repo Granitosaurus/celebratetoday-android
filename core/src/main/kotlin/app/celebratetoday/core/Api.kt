@@ -49,15 +49,34 @@ class CelebrateTodayApi(
      * Today in [timeZone] (an IANA id such as `Asia/Bangkok`). With a [token] this is
      * `/mytoday.json` (the account's subscriptions); without, `/today.json` (Official).
      * [date] (`YYYY-MM-DD`) asks for another day than today.
+     *
+     * [lang] is the phone's (or this app's) language as a BCP 47 tag, such as `lt-LT`. The
+     * site picks the closest one it translates into and falls back to English. Anonymous, it
+     * goes in the URL (`&lang=`), which keeps the public answer cacheable per language. With a
+     * token it goes in `Accept-Language` instead, which the site ranks below the language
+     * saved on the account, so a linked phone reads like the website does.
      */
-    fun today(timeZone: String, token: String?, etag: String? = null, date: String? = null): TodayResult {
+    fun today(
+        timeZone: String,
+        token: String?,
+        etag: String? = null,
+        date: String? = null,
+        lang: String? = null,
+    ): TodayResult {
         val path = if (token != null) "/mytoday.json" else "/today.json"
+        val language = lang?.takeIf { it.isNotBlank() }
         val headers = buildMap {
             if (token != null) put("Authorization", "Bearer $token")
             if (etag != null) put("If-None-Match", etag)
+            if (token != null && language != null) put("Accept-Language", language)
+        }
+        val query = buildString {
+            append("?tz=").append(enc(timeZone))
+            if (date != null) append("&date=").append(enc(date))
+            if (token == null && language != null) append("&lang=").append(enc(language))
         }
         val res = try {
-            http.request("GET", "$baseUrl$path?tz=${enc(timeZone)}${date?.let { "&date=${enc(it)}" }.orEmpty()}", headers, null)
+            http.request("GET", "$baseUrl$path$query", headers, null)
         } catch (e: IOException) {
             return TodayResult.Failed(e.message ?: e.javaClass.simpleName)
         }

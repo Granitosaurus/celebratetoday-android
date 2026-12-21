@@ -71,6 +71,33 @@ class ApiTest {
     }
 
     @Test
+    fun anonymousSendsTheLanguageInTheUrl() {
+        val http = FakeHttp { _, _, _, _ -> ok(TODAY) }
+        CelebrateTodayApi(http).today("UTC", token = null, date = "2026-12-19", lang = "zh-Hans-CN")
+        assertEquals(
+            "GET https://celebratetoday.app/today.json?tz=UTC&date=2026-12-19&lang=zh-Hans-CN",
+            http.calls.single(),
+        )
+        assertTrue(http.headers.single().isEmpty())
+    }
+
+    @Test
+    fun linkedSendsTheLanguageAsAcceptLanguage() {
+        val http = FakeHttp { _, _, _, _ -> ok(TODAY) }
+        CelebrateTodayApi(http).today("UTC", "tok", lang = "lt-LT")
+        // not in the URL: the language saved on the account comes first on the site
+        assertEquals("GET https://celebratetoday.app/mytoday.json?tz=UTC", http.calls.single())
+        assertEquals(mapOf("Authorization" to "Bearer tok", "Accept-Language" to "lt-LT"), http.headers.single())
+    }
+
+    @Test
+    fun blankLanguageIsLeftOut() {
+        val http = FakeHttp { _, _, _, _ -> ok(TODAY) }
+        CelebrateTodayApi(http).today("UTC", token = null, lang = " ")
+        assertEquals("GET https://celebratetoday.app/today.json?tz=UTC", http.calls.single())
+    }
+
+    @Test
     fun revokedTokenIsUnauthorized() {
         val http = FakeHttp { _, _, _, _ -> HttpResponse(401, """{"error":"Unknown or revoked token."}""", emptyMap()) }
         assertEquals(TodayResult.Unauthorized, CelebrateTodayApi(http).today("UTC", "tok"))
