@@ -1,1 +1,1 @@
-Release signing now matches what F-Droid rebuilds, so the same app can be installed from GitHub or F-Droid. Slightly smaller APK.
+The widget shows today in your phone's language (or the app language set in Android settings) where celebratetoday.app has a translation. Release signing now matches what F-Droid rebuilds, so the same app can be installed from GitHub or F-Droid. Slightly smaller APK.
