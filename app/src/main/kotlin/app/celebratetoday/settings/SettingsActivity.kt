@@ -3,7 +3,7 @@ package app.celebratetoday.settings
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
@@ -96,7 +96,7 @@ class SettingsActivity : ComponentActivity() {
 /** Open a celebratetoday.app page in the app, where the site's login session lives. */
 fun openInApp(context: Context, url: String) {
     context.startActivity(
-        Intent(Intent.ACTION_VIEW, Uri.parse(url)).setClass(context, LauncherActivity::class.java),
+        Intent(Intent.ACTION_VIEW, url.toUri()).setClass(context, LauncherActivity::class.java),
     )
 }
 
@@ -204,7 +204,7 @@ private fun Settings() {
                 // A VIEW intent, not a bare launch: LauncherActivity finishes at once when it
                 // isn't its task's root, which it never is when started from here.
                 context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.launch_url)))
+                    Intent(Intent.ACTION_VIEW, context.getString(R.string.launch_url).toUri())
                         .setClass(context, LauncherActivity::class.java),
                 )
             },

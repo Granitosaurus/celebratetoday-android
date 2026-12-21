@@ -6,8 +6,12 @@
 # signed with our key (Binaries), and publishes ours, so GitHub and F-Droid installs share one
 # signature. AllowedAPKSigningKeys is the SHA-256 of the release certificate.
 
+AntiFeatures:
+  NonFreeNet:
+    en-US: The app shows data from celebratetoday.app, a hosted service whose server
+      code is not published.
 Categories:
-  - Time
+  - Calendar & Agenda
 License: AGPL-3.0-only
 AuthorName: Granitosaurus
 WebSite: https://celebratetoday.app
@@ -18,19 +22,20 @@ AutoName: Celebrate Today
 
 RepoType: git
 Repo: https://github.com/Granitosaurus/celebratetoday-android.git
-Binaries: https://github.com/Granitosaurus/celebratetoday-android/releases/download/v%v/celebratetoday-%v.apk
+Binaries: 
+  https://github.com/Granitosaurus/celebratetoday-android/releases/download/v%v/celebratetoday-%v.apk
 
 Builds:
-  - versionName: 0.1.1
-    versionCode: 2
-    commit: v0.1.1
-    output: app/build/outputs/apk/release/app-release-unsigned.apk
+  - versionName: 0.1.2
+    versionCode: 3
+    commit: v0.1.2
     gradle:
       - yes
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
 
 AllowedAPKSigningKeys: 63e5a6cc70206fd13bf3aecddbbd6c508d65ba8dc8900804523c46ad382dddf2
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.1.1
-CurrentVersionCode: 2
+CurrentVersion: 0.1.2
+CurrentVersionCode: 3

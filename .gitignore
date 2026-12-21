@@ -11,3 +11,4 @@ captures/
 *.jks
 keystore.properties
 .direnv/
+app/stdout

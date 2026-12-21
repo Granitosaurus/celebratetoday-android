@@ -12,8 +12,8 @@ android {
         applicationId = "app.celebratetoday"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -43,6 +43,17 @@ android {
     }
     androidResources {
         generateLocaleConfig = false
+    }
+
+    packaging {
+        // Build metadata and a debugger helper that nothing reads at run time.
+        resources.excludes += setOf(
+            "/kotlin/**",
+            "/kotlin-tooling-metadata.json",
+            "/DebugProbesKt.bin",
+            "/META-INF/*.version",
+            "/META-INF/com/android/build/gradle/app-metadata.properties",
+        )
     }
 
     lint {
