@@ -59,7 +59,7 @@ import java.io.IOException
 
 /**
  * The widget's settings: link this phone to an account (so the widget shows the calendars
- * subscribed to on /mytoday), unlink, refresh. Also the widget's configure screen, which is
+ * follow on /my), unlink, refresh. Also the widget's configure screen, which is
  * optional: it accepts straight away, so backing out still adds the widget.
  */
 class SettingsActivity : ComponentActivity() {
@@ -144,7 +144,7 @@ private fun Settings() {
                     if (account != null) stringResource(R.string.settings_linked_as, account)
                     else stringResource(R.string.settings_linked),
                 )
-                Button(onClick = { openInApp(context, "$base/mytoday") }) {
+                Button(onClick = { openInApp(context, "$base/my") }) {
                     Text(stringResource(R.string.settings_manage))
                 }
                 OutlinedButton(onClick = {
