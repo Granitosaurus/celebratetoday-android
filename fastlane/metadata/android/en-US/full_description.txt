@@ -3,7 +3,7 @@ Celebrate Today shows the days celebrated today, from World Chess Day to Nationa
 <b>The widget</b>
 • Today's days with their emoji and a short description, in your time zone.
 • Page to the previous or next day.
-• Link your phone to your celebratetoday.app account to see the calendars you subscribed to, each day labelled with the calendar it comes from. Without linking it shows the Official calendar.
+• Link your phone to your celebratetoday.app account to see the calendars you subscribed to, each day labelled with the calendar it comes from. Without linking it shows International Days.
 • Updates in the background about every 30 minutes and just after midnight.
 
 <b>The app</b>
